@@ -1,8 +1,36 @@
-import logging
 import json
+import logging
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
+_BUILTIN_ATTRS = frozenset(
+    {
+        "args",
+        "asctime",
+        "created",
+        "exc_info",
+        "exc_text",
+        "filename",
+        "funcName",
+        "levelname",
+        "levelno",
+        "lineno",
+        "message",
+        "module",
+        "msecs",
+        "msg",
+        "name",
+        "pathname",
+        "process",
+        "processName",
+        "relativeCreated",
+        "stack_info",
+        "taskName",
+        "thread",
+        "threadName",
+    }
+)
 
 
 class _JSONFormatter(logging.Formatter):
@@ -10,16 +38,12 @@ class _JSONFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         payload = {
-            "ts": datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "msg": record.getMessage(),
         }
-        # merge any structured extras (skip built-in LogRecord attrs)
-        _builtins = logging.LogRecord.__dict__.keys() | {
-            "message", "asctime", "exc_info", "exc_text", "stack_info",
-        }
-        payload.update({k: v for k, v in record.__dict__.items() if k not in _builtins})
+        payload.update({k: v for k, v in record.__dict__.items() if k not in _BUILTIN_ATTRS})
 
         if record.exc_info:
             payload["exc"] = self.formatException(record.exc_info)
