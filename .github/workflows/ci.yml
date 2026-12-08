@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-type-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: retrieve_rag_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+
+    env:
+      POSTGRES_DSN: postgresql://postgres:postgres@localhost:5432/retrieve_rag_test
+      REDIS_URL: redis://localhost:6379/15
+      API_KEY: test-key
+      LLM_PROVIDER: mock
+      EMBEDDING_PROVIDER: hash
+      RERANKER_MODE: dynamic
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint with Ruff
+        run: ruff check app/ tests/ eval/
+
+      - name: Type-check with Mypy
+        run: mypy app/ eval/
+
+      - name: Run unit test suite
+        run: pytest tests/ --ignore=tests/test_integration_e2e.py -v --cov=app
