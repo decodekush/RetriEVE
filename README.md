@@ -64,7 +64,7 @@ sequenceDiagram
     U->>API: POST /ingest (updated doc for acme v2.0)
     API->>PG: Upsert chunks + embeddings in transaction
     API->>R: INCR rag:cache:v3:epoch:acme:v2.0 (O(1) invalidation)
-    Note over R: acme:v2.0 moves to e1; acme:v1.0:e0 stays warm!
+    Note over R: acme:v2.0 moves to e1, acme:v1.0:e0 stays warm!
 ```
 
 ---
